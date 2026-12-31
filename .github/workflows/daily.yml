@@ -1,0 +1,51 @@
+name: Update Daily Notes
+
+on:
+  schedule:
+    # Roz subah 5:30 AM UTC (11:00 AM IST) ke aas-paas trigger hoga
+    - cron: '30 5 * * *'
+  workflow_dispatch: # Manual test karne ke liye
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Random human-like delay
+        run: |
+          if [ "${{ github.event_name }}" == "schedule" ]; then
+            DELAY=$((RANDOM % 7200))
+            echo "Sleeping for $DELAY seconds..."
+            sleep $DELAY
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run update script
+        run: python update_notes.py
+
+      - name: Commit and push changes
+        run: |
+          git config --local user.name "nishanttiwari19"
+          git config --local user.email "tiwarinishant985@gmail.com"
+
+          MESSAGES=(
+            "Update daily notes"
+            "Add today's quick note"
+            "Log update"
+            "Append learning note"
+            "Docs: update README log"
+            "Minor note addition"
+          )
+          MSG=${MESSAGES[$RANDOM % ${#MESSAGES[@]}]}
+
+          git add README.md
+          git diff --quiet && git diff --staged --quiet || (git commit -m "$MSG" && git push)
